@@ -1,0 +1,14 @@
+{
+  "admin": {
+    "password": "admin123",
+    "role": "admin"
+  },
+  "operator": {
+    "password": "oper123",
+    "role": "operator"
+  },
+  "viewer": {
+    "password": "view123",
+    "role": "viewer"
+  }
+}

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IoT Fleet Security Dashboard</title>
+<meta name="description" content="Fleet monitoring dashboard for secure firmware updates">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>
+:root{--bg-primary:#0a0e1a;--bg-secondary:#111827;--bg-card:rgba(17,24,39,0.8);--border:rgba(99,102,241,0.15);--text-primary:#f1f5f9;--text-secondary:#94a3b8;--accent:#6366f1;--accent-glow:rgba(99,102,241,0.3);--success:#10b981;--danger:#ef4444;--warning:#f59e0b;--info:#3b82f6}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg-primary);color:var(--text-primary);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 20% 50%,rgba(99,102,241,0.08) 0%,transparent 50%),radial-gradient(ellipse at 80% 20%,rgba(16,185,129,0.05) 0%,transparent 50%);pointer-events:none;z-index:0}
+
+/* Header */
+.header{position:sticky;top:0;z-index:100;backdrop-filter:blur(20px);background:rgba(10,14,26,0.85);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:1.25rem;font-weight:600;background:linear-gradient(135deg,#6366f1,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-right{display:flex;align-items:center;gap:1rem}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.login-form{display:flex;gap:.5rem}
+.login-form input{background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;padding:.4rem .7rem;color:var(--text-primary);font-size:.8rem;width:120px}
+.login-form button,.btn{background:linear-gradient(135deg,#6366f1,#7c3aed);border:none;color:#fff;padding:.4rem 1rem;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:500;transition:all .2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 4px 15px var(--accent-glow)}
+
+/* Layout */
+.container{max-width:1400px;margin:0 auto;padding:1.5rem;position:relative;z-index:1}
+.grid{display:grid;gap:1.25rem}
+.grid-4{grid-template-columns:repeat(4,1fr)}
+.grid-2{grid-template-columns:repeat(2,1fr)}
+.grid-3{grid-template-columns:1fr 1fr 1fr}
+
+/* Cards */
+.card{background:var(--bg-card);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;padding:1.5rem;transition:all .3s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(99,102,241,0.3),transparent)}
+.card:hover{border-color:rgba(99,102,241,0.3);transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,0,0,.3)}
+.card-title{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-secondary);margin-bottom:.5rem;font-weight:600}
+
+/* Stat Cards */
+.stat-value{font-size:2rem;font-weight:700;line-height:1.2}
+.stat-sub{font-size:.8rem;color:var(--text-secondary);margin-top:.25rem}
+.stat-icon{position:absolute;top:1rem;right:1.5rem;font-size:1.5rem;opacity:.5}
+.stat-success .stat-value{color:var(--success)}
+.stat-danger .stat-value{color:var(--danger)}
+.stat-warning .stat-value{color:var(--warning)}
+.stat-info .stat-value{color:var(--info)}
+
+/* Tables */
+.table-wrap{overflow-x:auto;margin-top:.75rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th{text-align:left;padding:.6rem .8rem;color:var(--text-secondary);font-weight:500;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+td{padding:.6rem .8rem;border-bottom:1px solid rgba(255,255,255,.04)}
+tr:hover td{background:rgba(99,102,241,.04)}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:20px;font-size:.7rem;font-weight:600}
+.badge-success{background:rgba(16,185,129,.15);color:var(--success)}
+.badge-danger{background:rgba(239,68,68,.15);color:var(--danger)}
+.badge-warning{background:rgba(245,158,11,.15);color:var(--warning)}
+.badge-info{background:rgba(59,130,246,.15);color:var(--info)}
+
+/* Charts */
+.chart-container{position:relative;height:220px;margin-top:.75rem}
+
+/* Tabs */
+.tabs{display:flex;gap:.25rem;margin-bottom:1rem;border-bottom:1px solid var(--border);padding-bottom:.5rem}
+.tab{padding:.4rem 1rem;border-radius:6px 6px 0 0;cursor:pointer;font-size:.85rem;color:var(--text-secondary);transition:all .2s;border:none;background:none}
+.tab.active{color:var(--accent);background:rgba(99,102,241,.1);font-weight:500}
+
+/* Alerts Panel */
+.alert-item{display:flex;align-items:center;gap:.75rem;padding:.6rem;border-radius:8px;margin-bottom:.5rem;background:rgba(239,68,68,.06);border-left:3px solid var(--danger)}
+.alert-item .time{font-size:.7rem;color:var(--text-secondary);white-space:nowrap}
+.alert-item .msg{font-size:.8rem;flex:1}
+
+/* Scrollable */
+.scroll-y{max-height:280px;overflow-y:auto}
+.scroll-y::-webkit-scrollbar{width:4px}
+.scroll-y::-webkit-scrollbar-track{background:transparent}
+.scroll-y::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* Responsive */
+@media(max-width:1100px){.grid-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.grid-4,.grid-2,.grid-3{grid-template-columns:1fr}.header{flex-direction:column;gap:.75rem}}
+
+/* Fade in animation */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.card{animation:fadeIn .4s ease forwards}
+.grid-4 .card:nth-child(2){animation-delay:.05s}
+.grid-4 .card:nth-child(3){animation-delay:.1s}
+.grid-4 .card:nth-child(4){animation-delay:.15s}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛡️ IoT Fleet Security Dashboard</h1>
+  <div class="header-right">
+    <div id="authSection">
+      <div class="login-form">
+        <input type="text" id="loginUser" placeholder="Username" value="admin">
+        <input type="password" id="loginPass" placeholder="Password" value="admin123">
+        <button class="btn" onclick="doLogin()">Login</button>
+      </div>
+    </div>
+    <span style="font-size:.8rem;color:var(--text-secondary)"><span class="status-dot"></span> Auto-refresh 30s</span>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Stat Cards -->
+  <div class="grid grid-4" style="margin-bottom:1.25rem">
+    <div class="card stat-info">
+      <div class="card-title">Total Devices</div>
+      <div class="stat-value" id="totalDevices">0</div>
+      <div class="stat-sub" id="onlineDevices">0 online</div>
+      <div class="stat-icon">📡</div>
+    </div>
+    <div class="card stat-success">
+      <div class="card-title">Successful Deployments</div>
+      <div class="stat-value" id="totalSuccess">0</div>
+      <div class="stat-sub">Last 24h</div>
+      <div class="stat-icon">✅</div>
+    </div>
+    <div class="card stat-danger">
+      <div class="card-title">Auth Failures</div>
+      <div class="stat-value" id="totalAuthFail">0</div>
+      <div class="stat-sub">Last 24h</div>
+      <div class="stat-icon">🚫</div>
+    </div>
+    <div class="card stat-warning">
+      <div class="card-title">Recovery Events</div>
+      <div class="stat-value" id="totalRecovery">0</div>
+      <div class="stat-sub">Requires attention</div>
+      <div class="stat-icon">⚠️</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid grid-2" style="margin-bottom:1.25rem">
+    <div class="card">
+      <div class="card-title">Update Events (24h Timeline)</div>
+      <div class="chart-container"><canvas id="timelineChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Firmware Version Distribution</div>
+      <div class="chart-container"><canvas id="versionChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Tabs Content -->
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('devices',this)">📋 Devices</button>
+      <button class="tab" onclick="switchTab('alerts',this)">🚨 Alerts</button>
+      <button class="tab" onclick="switchTab('audit',this)">📝 Audit Log</button>
+    </div>
+
+    <div id="tab-devices">
+      <div class="table-wrap scroll-y">
+        <table>
+          <thead><tr><th>Device ID</th><th>Firmware</th><th>Last Seen</th><th>Status</th><th>IP</th></tr></thead>
+          <tbody id="devicesTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="tab-alerts" style="display:none">
+      <div class="scroll-y" id="alertsList"></div>
+    </div>
+
+    <div id="tab-audit" style="display:none">
+      <div class="table-wrap scroll-y">
+        <table>
+          <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Target</th><th>Result</th></tr></thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Configuration
+const API_BASE = "http://127.0.0.1:8080";
+let authToken = '';
+let refreshInterval = null;
+
+// ---- Auth ----
+async function doLogin() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username:user, password:pass})
+    });
+    if (!res.ok) { alert('Login failed'); return; }
+    const data = await res.json();
+    authToken = data.token;
+    document.getElementById('authSection').innerHTML =
+      `<span style="font-size:.8rem">👤 ${user} (${data.role})</span>
+       <button class="btn" onclick="doLogout()" style="background:#ef4444">Logout</button>`;
+    refreshData();
+    if (refreshInterval) clearInterval(refreshInterval);
+    refreshInterval = setInterval(refreshData, 30000);
+  } catch(e) { console.error(e); }
+}
+
+function doLogout() {
+  authToken = '';
+  location.reload();
+}
+
+function authHeaders() {
+  return authToken ? {'Authorization': `Bearer ${authToken}`} : {};
+}
+
+// ---- Tabs ----
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['devices','alerts','audit'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name?'block':'none';
+  });
+}
+
+// ---- Data Loading ----
+async function refreshData() {
+  await Promise.all([loadTelemetry(), loadDevices(), loadAudit()]);
+}
+
+async function loadTelemetry() {
+  try {
+    const res = await fetch(`${API_BASE}/api/telemetry/events`, {headers: authHeaders()});
+    if (!res.ok) return;
+    const data = await res.json();
+    const events = data.events || [];
+
+    // Stats
+    const now = new Date();
+    const h24 = events.filter(e => (now - new Date(e.received_at)) < 86400000);
+    document.getElementById('totalSuccess').textContent = h24.filter(e=>e.event==='update_success').length;
+    document.getElementById('totalAuthFail').textContent = h24.filter(e=>e.event==='auth_failure').length;
+    document.getElementById('totalRecovery').textContent = h24.filter(e=>e.event==='recovery_entered').length;
+
+    // Alerts
+    const alerts = events.filter(e=>['auth_failure','recovery_entered','post_verify_fail'].includes(e.event));
+    const alertsHtml = alerts.slice(0,20).map(a =>
+      `<div class="alert-item">
+        <span class="time">${new Date(a.received_at).toLocaleTimeString()}</span>
+        <span class="msg"><strong>${a.device_id || 'unknown'}</strong> — ${a.event}: ${a.details||''}</span>
+        <span class="badge badge-danger">${a.event}</span>
+      </div>`
+    ).join('');
+    document.getElementById('alertsList').innerHTML = alertsHtml || '<p style="color:var(--text-secondary);text-align:center;padding:2rem">No alerts</p>';
+
+    // Timeline chart
+    updateTimelineChart(h24);
+    // Version chart
+    updateVersionChart(events);
+  } catch(e) { console.error('Telemetry error:', e); }
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetch(`${API_BASE}/api/devices`, {headers: authHeaders()});
+    if (!res.ok) return;
+    const data = await res.json();
+    const devices = data.devices || {};
+    const keys = Object.keys(devices);
+
+    document.getElementById('totalDevices').textContent = keys.length;
+    const now = new Date();
+    const online = keys.filter(k => (now - new Date(devices[k].last_seen)) < 600000).length;
+    document.getElementById('onlineDevices').textContent = `${online} online`;
+
+    const html = keys.map(k => {
+      const d = devices[k];
+      const ago = Math.round((now - new Date(d.last_seen))/60000);
+      const status = ago < 10 ? 'Online' : ago < 60 ? 'Idle' : 'Offline';
+      const badge = status==='Online'?'badge-success':status==='Idle'?'badge-warning':'badge-danger';
+      return `<tr>
+        <td><strong>${k}</strong></td>
+        <td>${d.firmware_version||'-'}</td>
+        <td>${ago<60?ago+'m ago':Math.round(ago/60)+'h ago'}</td>
+        <td><span class="badge ${badge}">${status}</span></td>
+        <td style="color:var(--text-secondary)">${d.ip||'-'}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('devicesTable').innerHTML = html || '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary)">No devices registered</td></tr>';
+  } catch(e) { console.error('Devices error:', e); }
+}
+
+async function loadAudit() {
+  try {
+    const res = await fetch(`${API_BASE}/api/audit`, {headers: authHeaders()});
+    if (!res.ok) return;
+    const data = await res.json();
+    const entries = data.entries || [];
+    const html = entries.slice(0,50).map(e => {
+      const badge = e.result==='success'?'badge-success':e.result==='denied'?'badge-danger':'badge-info';
+      return `<tr>
+        <td style="white-space:nowrap">${new Date(e.timestamp).toLocaleString()}</td>
+        <td>${e.user}</td><td>${e.action}</td><td>${e.target||'-'}</td>
+        <td><span class="badge ${badge}">${e.result}</span></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('auditTable').innerHTML = html || '<tr><td colspan="5" style="text-align:center">No audit entries</td></tr>';
+  } catch(e) { console.error('Audit error:', e); }
+}
+
+// ---- Charts ----
+let timelineChartInstance = null;
+let versionChartInstance = null;
+
+function updateTimelineChart(events) {
+  const ctx = document.getElementById('timelineChart').getContext('2d');
+  // Group by hour
+  const hours = Array.from({length:24}, (_,i) => i);
+  const successByHour = new Array(24).fill(0);
+  const failByHour = new Array(24).fill(0);
+  events.forEach(e => {
+    const h = new Date(e.received_at).getHours();
+    if (e.event==='update_success') successByHour[h]++;
+    if (['auth_failure','update_failed'].includes(e.event)) failByHour[h]++;
+  });
+
+  if (timelineChartInstance) timelineChartInstance.destroy();
+  timelineChartInstance = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: hours.map(h=>`${h}:00`),
+      datasets:[
+        {label:'Success',data:successByHour,backgroundColor:'rgba(16,185,129,0.6)',borderRadius:4},
+        {label:'Failures',data:failByHour,backgroundColor:'rgba(239,68,68,0.6)',borderRadius:4}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}},
+      scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}},
+              y:{ticks:{color:'#64748b',stepSize:1},grid:{color:'rgba(255,255,255,0.03)'}}}
+    }
+  });
+}
+
+function updateVersionChart(events) {
+  const ctx = document.getElementById('versionChart').getContext('2d');
+  const versions = {};
+  events.forEach(e => {
+    if (e.firmware_version) versions[`v${e.firmware_version}`] = (versions[`v${e.firmware_version}`]||0) + 1;
+  });
+  const labels = Object.keys(versions);
+  const data = Object.values(versions);
+  const colors = ['#6366f1','#a855f7','#ec4899','#f59e0b','#10b981','#3b82f6'];
+
+  if (versionChartInstance) versionChartInstance.destroy();
+  versionChartInstance = new Chart(ctx, {
+    type:'doughnut',
+    data:{labels, datasets:[{data, backgroundColor:colors.slice(0,labels.length),borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:11},padding:12}}}}
+  });
+}
+
+// Mock data for demo (remove when using real server)
+function loadMockData() {
+  document.getElementById('totalDevices').textContent = '12';
+  document.getElementById('onlineDevices').textContent = '9 online';
+  document.getElementById('totalSuccess').textContent = '7';
+  document.getElementById('totalAuthFail').textContent = '2';
+  document.getElementById('totalRecovery').textContent = '1';
+
+  // Mock timeline
+  const ctx1 = document.getElementById('timelineChart').getContext('2d');
+  timelineChartInstance = new Chart(ctx1, {type:'bar',
+    data:{labels:Array.from({length:24},(_,i)=>`${i}:00`),
+      datasets:[{label:'Success',data:[0,0,1,2,0,0,0,0,1,0,0,1,0,0,0,0,0,0,1,0,0,1,0,0],backgroundColor:'rgba(16,185,129,0.6)',borderRadius:4},
+                {label:'Failures',data:[0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],backgroundColor:'rgba(239,68,68,0.6)',borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}},
+      scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#64748b',stepSize:1},grid:{color:'rgba(255,255,255,0.03)'}}}}
+  });
+
+  // Mock version chart
+  const ctx2 = document.getElementById('versionChart').getContext('2d');
+  versionChartInstance = new Chart(ctx2, {type:'doughnut',
+    data:{labels:['v14','v13','v12'],datasets:[{data:[7,3,2],backgroundColor:['#6366f1','#a855f7','#64748b'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:11},padding:12}}}}
+  });
+
+  // Mock devices table
+  document.getElementById('devicesTable').innerHTML = `
+    <tr><td><strong>a1b2c3d4</strong></td><td>v14</td><td>2m ago</td><td><span class="badge badge-success">Online</span></td><td>192.168.1.101</td></tr>
+    <tr><td><strong>e5f6a7b8</strong></td><td>v14</td><td>5m ago</td><td><span class="badge badge-success">Online</span></td><td>192.168.1.102</td></tr>
+    <tr><td><strong>c9d0e1f2</strong></td><td>v13</td><td>35m ago</td><td><span class="badge badge-warning">Idle</span></td><td>192.168.1.103</td></tr>
+    <tr><td><strong>f3a4b5c6</strong></td><td>v12</td><td>3h ago</td><td><span class="badge badge-danger">Offline</span></td><td>192.168.1.104</td></tr>`;
+
+  // Mock alerts
+  document.getElementById('alertsList').innerHTML = `
+    <div class="alert-item"><span class="time">14:32:10</span><span class="msg"><strong>f3a4b5c6</strong> — auth_failure: Invalid signature detected</span><span class="badge badge-danger">auth_failure</span></div>
+    <div class="alert-item"><span class="time">09:15:22</span><span class="msg"><strong>c9d0e1f2</strong> — recovery_entered: Boot failures exceeded threshold</span><span class="badge badge-danger">recovery_entered</span></div>`;
+}
+
+// Initialize with mock data (auto-loads real data after login)
+loadMockData();
+</script>
+</body>
+</html>

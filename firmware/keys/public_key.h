@@ -1,0 +1,19 @@
+// Auto-generated � do not edit manually
+#ifndef PUBLIC_KEY_H
+#define PUBLIC_KEY_H
+
+#include <pgmspace.h>
+
+static const char SIGNING_PUBLIC_KEY[] PROGMEM = R"KEY(
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6gqX5gO53KpnsBI/pld7
+rc6HCrbKYC45vJdtnd/P4HUQTIgEQiMM/2+2rXRYVYWlcMATEQgRVNJdCse6NIiZ
+SnSn+fAqfWfelXTUpfiHNb8dZLOxRJaeH9ofl19OZnqbVvawmD49Z+25LZgPnxys
+Kfq1ZrNMT7W41pIHLl2E5qHnEgWDVSJl6VL/FMlZ6SrnlKBgWItw8dS2dnlsbP3M
+OF9AedlcJ1WwZuoNBzG1O2Mt9ke2W+ybZZJ5oJlrZY96U02dIn6bLKAtZyTGUO11
+JRsxIZPaDlteg94FznOkRooPWOHxn613dl/yt2nofxYPJCip+w1rS7sS21BJLft5
+CwIDAQAB
+-----END PUBLIC KEY-----
+)KEY";
+
+#endif // PUBLIC_KEY_H

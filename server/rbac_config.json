@@ -1,0 +1,20 @@
+{
+  "roles": {
+    "admin": [
+      "firmware:upload",
+      "firmware:deploy",
+      "devices:manage",
+      "devices:read",
+      "audit:read",
+      "*"
+    ],
+    "operator": [
+      "firmware:deploy",
+      "devices:read",
+      "audit:read"
+    ],
+    "viewer": [
+      "devices:read"
+    ]
+  }
+}

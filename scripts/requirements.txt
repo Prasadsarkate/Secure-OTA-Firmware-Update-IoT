@@ -1,0 +1,2 @@
+cryptography>=41.0.0
+# detools>=0.52.0  # Optional: requires Microsoft C++ Build Tools on Windows
